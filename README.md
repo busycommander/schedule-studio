@@ -33,7 +33,9 @@ See [GitHub Releases](https://github.com/busycommander/schedule-studio/releases)
 dotnet ScheduleStudio.dll --urls http://localhost:5274
 ```
 
-Then open [Schedule Studio](http://localhost:5274).
+Keep the terminal open. Once the server is listening, enter `http://localhost:5274`
+in your browser on the same computer. This address only works while Schedule
+Studio is running locally.
 
 ## Run locally
 
@@ -43,7 +45,7 @@ Install the .NET 10 SDK and run this command from the project folder.
 dotnet run --urls http://localhost:5274
 ```
 
-Open [Schedule Studio](http://localhost:5274).
+Keep the terminal open and enter `http://localhost:5274` in your local browser.
 
 The app starts empty. The local JSON store is created on the first write under `App_Data`, which is ignored by Git. `ScheduleStudio__DataDirectory` can point to a separate runtime folder.
 
@@ -89,7 +91,7 @@ The dashboard and audit log require an explicitly configured existing account. A
 (Get-Content App_Data/studio.json -Raw | ConvertFrom-Json).Accounts | Select-Object Id, Username
 ```
 
-Set `ScheduleStudio__MaintainerAccountId` to the chosen account ID in the environment that starts the app, then restart. Sign in with that account and open [Platform Overview](http://localhost:5274/Maintainer). The audit records events as they occur. Usage metrics count recent signed-in requests, and service health confirms that the app itself is responding.
+Set `ScheduleStudio__MaintainerAccountId` to the chosen account ID in the environment that starts the app, then restart. Sign in with that account and open `/Maintainer` on your running instance. The audit records events as they occur. Usage metrics count recent signed-in requests, and service health confirms that the app itself is responding.
 If you configured a separate data directory, read `studio.json` from that
 directory instead. For a deployed instance, open `/Maintainer` on your own
 site after signing in.
