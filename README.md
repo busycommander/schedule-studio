@@ -15,6 +15,11 @@ The personal workspace can preview and import UTF-8 CSV files. Use the header
 Use `YYYY-MM-DD` for dates, `HH:mm` for optional 24-hour times, and `To do`,
 `In progress`, or `Done` for status. Export the selected week or the entire personal schedule.
 
+## Demo videos
+
+- [Personal workspace demo (MP4)](https://github.com/busycommander/schedule-studio/releases/download/v0.1.0/schedule-studio-personal-demo.mp4) shows task creation, status changes, calendar views, and CSV import and export.
+- [Private group demo (MP4)](https://github.com/busycommander/schedule-studio/releases/download/v0.1.0/schedule-studio-group-demo.mp4) shows the member and leader side by side as they join a group, assign work, request changes, and approve a task.
+
 ## Download a release
 
 See [GitHub Releases](https://github.com/busycommander/schedule-studio/releases) for the Windows x64 package. Install the ASP.NET Core 10 Runtime, extract the ZIP, and run this command from the extracted folder:
