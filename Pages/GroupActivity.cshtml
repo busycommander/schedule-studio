@@ -1,0 +1,29 @@
+@page "{id:guid}"
+@model ScheduleStudio.Pages.GroupActivityModel
+@{ ViewData["Title"] = "Group activity"; }
+<main class="schedule stack">
+    <a asp-page="/Groups" asp-route-id="@Model.Group.Id">‹ @Model.Group.Name</a>
+    <h1>Group activity</h1>
+    <section class="panel table-scroll" aria-label="Group activity log">
+        @if (Model.Events.Length == 0)
+        {
+            <p class="muted">No group activity yet.</p>
+        }
+        else
+        {
+            <table class="activity-table">
+                <thead><tr><th scope="col">Time</th><th scope="col">Member</th><th scope="col">Activity</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Events)
+                {
+                    <tr>
+                        <td><time datetime="@item.At.ToString("O")">@item.At.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</time></td>
+                        <td>@item.Member</td>
+                        <td>@item.Activity</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </section>
+</main>

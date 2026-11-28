@@ -1,0 +1,29 @@
+@page
+@model ScheduleStudio.Pages.RecoverModel
+@{ ViewData["Title"] = "Forgot password"; }
+<main class="auth">
+    <h1>Forgot password</h1>
+    @if (!Model.Available)
+    {
+        <p class="muted">Password recovery is unavailable until email delivery is configured.</p>
+    }
+    <form method="post" asp-page-handler="Verify" class="panel stack">
+        <div class="field">
+            <label asp-for="Email">Account email</label>
+            <input asp-for="Email" type="email" autocomplete="email" maxlength="254" required />
+            <span asp-validation-for="Email" class="validation"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Code">6-digit code</label>
+            <div class="code-line">
+                <input asp-for="Code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                    pattern="[0-9]{6}" aria-invalid="@(Model.InvalidCode ? "true" : null)" aria-describedby="code-error" required />
+                <button type="submit" asp-page-handler="Send" class="secondary" formnovalidate disabled="@(!Model.Available)">Send code</button>
+            </div>
+            <span id="code-error" asp-validation-for="Code" class="validation"></span>
+        </div>
+        @if (Model.Message is not null) { <p class="muted" role="status">@Model.Message</p> }
+        <button type="submit" class="primary" disabled="@(!Model.Available)">Verify code</button>
+    </form>
+    <p><a asp-page="/Account">Back to sign in</a></p>
+</main>

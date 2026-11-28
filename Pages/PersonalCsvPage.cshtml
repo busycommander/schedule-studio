@@ -1,0 +1,67 @@
+@page "/PersonalCsv"
+@model ScheduleStudio.Pages.PersonalCsvPageModel
+@{ ViewData["Title"] = Model.Export ? "Export CSV" : "Import CSV"; }
+<div class="workspace">
+    <aside class="sidebar">
+        <div class="sidebar-label">Workspace</div>
+        <div class="workspace-toggle"><span class="current">Personal</span><a asp-page="/Groups">Private Group</a></div>
+        <nav class="group-nav" aria-label="Personal workspace">
+            <a class="nav-item" asp-page="/Index">My Schedule</a>
+            <a class="nav-item" asp-page="/PersonalCsvPage" asp-route-export="false" aria-current="@(!Model.Export ? "page" : null)">Import CSV</a>
+            <a class="nav-item" asp-page="/PersonalCsvPage" asp-route-export="true" aria-current="@(Model.Export ? "page" : null)">Export CSV</a>
+        </nav>
+    </aside>
+    <main class="schedule stack">
+        <h1>@ViewData["Title"]</h1>
+        @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+        @if (Model.Result is not null) { <p role="status">@Model.Result</p> }
+        @if (Model.Export)
+        {
+            <form method="get" asp-page="/PersonalCsvPage" class="panel stack task-form">
+                <input type="hidden" name="handler" value="Download" />
+                <input type="hidden" name="week" value="@Model.Monday.ToString("yyyy-MM-dd")" />
+                <fieldset class="status-choices">
+                    <legend>Choose tasks to export</legend>
+                    <label><input type="radio" name="scope" value="week" checked /> Selected week (@Model.Monday.ToString("MMM d") – @Model.Monday.AddDays(6).ToString("MMM d, yyyy"))</label>
+                    <label><input type="radio" name="scope" value="all" /> Entire schedule</label>
+                </fieldset>
+                <div class="actions"><button class="primary" type="submit">Download CSV</button></div>
+            </form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Preview" enctype="multipart/form-data" class="panel stack task-form">
+                <div class="field"><label for="upload">CSV file</label><input type="file" accept=".csv,text/csv" id="upload" name="upload" required /></div>
+                <p class="muted">Required columns are <code>title</code> and <code>due_date</code>. Dates use YYYY-MM-DD. Optional columns are <code>due_time</code> (24-hour HH:mm), <code>description</code>, and <code>status</code>.</p>
+                <div class="actions"><button class="primary" type="submit">Preview tasks</button></div>
+            </form>
+            @if (Model.Rows.Count > 0)
+            {
+                <section class="panel stack table-scroll">
+                    <h2>Import preview</h2>
+                    <p class="muted">Only valid tasks will be imported.</p>
+                    <table class="activity-table progress-table">
+                        <thead><tr><th scope="col">Row</th><th scope="col">Task</th><th scope="col">Due date</th><th scope="col">Due time</th><th scope="col">Validation</th></tr></thead>
+                        <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr><td>@row.Row</td><td>@row.Title</td><td>@row.Date?.ToString("MMM d, yyyy")</td><td>@row.Time?.ToString("h:mm tt")</td><td class="@(row.Error is null ? "csv-valid" : "validation")">@(row.Error ?? "Valid")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                    @if (Model.Token is not null)
+                    {
+                        <form class="actions" method="post" asp-page-handler="Import">
+                            <input name="token" type="hidden" value="@Model.Token" />
+                            <button class="primary" type="submit">Import valid tasks</button>
+                        </form>
+                    }
+                </section>
+            }
+            else if (HttpMethods.IsPost(Request.Method) && Model.Error is null)
+            {
+                <p class="muted">The CSV has no task rows.</p>
+            }
+        }
+    </main>
+</div>

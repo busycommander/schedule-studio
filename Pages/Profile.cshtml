@@ -1,0 +1,120 @@
+@page "{section?}"
+@model ScheduleStudio.Pages.ProfileModel
+@{
+    ViewData["Title"] = Model.Section switch { "email" => "Change email", "password" => "Change password", "verify" => "Verify email", _ => "Your profile" };
+}
+@if (Model.Section == "email")
+{
+    <main class="auth">
+        <h1>Change email</h1>
+        <form method="post" asp-page-handler="ChangeEmail" asp-route-section="email" class="panel stack">
+            @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+            @if (!Model.MailAvailable) { <p class="muted">Email delivery must be configured first.</p> }
+            <div class="field"><label for="new-email">New email</label><input id="new-email" name="newEmail" type="email" value="@Model.NewEmail" maxlength="254" required /></div>
+            <div class="field">
+                <label for="code">6-digit code</label>
+                <div class="code-line">
+                    <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"
+                        aria-describedby="email-code-error" aria-invalid="@(Model.CodeError is not null ? "true" : null)" required />
+                    <button type="submit" class="secondary" asp-page-handler="SendEmailCode" asp-route-section="email" formnovalidate disabled="@(!Model.MailAvailable)">Send code</button>
+                </div>
+                @if (Model.CodeError is not null) { <span class="validation" id="email-code-error" role="alert">@Model.CodeError</span> }
+                else { <span class="muted" id="email-code-error">We’ll send the code to your current email.</span> }
+            </div>
+            @if (Model.Information is not null) { <p class="muted" role="status">@Model.Information</p> }
+            <button class="primary" type="submit" disabled="@(!Model.MailAvailable)">Change email</button>
+        </form>
+    </main>
+}
+else if (Model.Section == "password")
+{
+    <main class="auth">
+        <h1>Change password</h1>
+        <form method="post" asp-page-handler="ChangePassword" asp-route-section="password" class="panel stack">
+            @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+            <div class="field"><label for="current-password">Current password</label><input id="current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></div>
+            <div class="field"><label for="new-password">New password</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></div>
+            <div class="field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></div>
+            <button class="primary" type="submit">Change password</button>
+        </form>
+    </main>
+}
+else if (Model.Section == "verify")
+{
+    <main class="auth">
+        <h1>Verify email</h1>
+        <form method="post" asp-page-handler="VerifyEmail" asp-route-section="verify" class="panel stack">
+            @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+            @if (!Model.MailAvailable) { <p class="muted">Email delivery must be configured first.</p> }
+            <div class="field"><label for="verification-email">Account email</label><input id="verification-email" value="@Model.Current.Email" readonly /></div>
+            <div class="field">
+                <label for="verification-code">6-digit code</label>
+                <div class="code-line">
+                    <input id="verification-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                        autocomplete="one-time-code" aria-invalid="@(Model.CodeError is not null ? "true" : null)" required />
+                    <button type="submit" class="secondary" asp-page-handler="SendVerification" asp-route-section="verify" formnovalidate disabled="@(!Model.MailAvailable)">Send code</button>
+                </div>
+                @if (Model.CodeError is not null) { <span class="validation" role="alert">@Model.CodeError</span> }
+            </div>
+            @if (Model.Information is not null) { <p class="muted" role="status">@Model.Information</p> }
+            <button type="submit" class="primary" disabled="@(!Model.MailAvailable)">Verify email</button>
+        </form>
+        <p><a asp-page="/Profile" asp-route-section="">Back to profile</a></p>
+    </main>
+}
+else
+{
+    <div class="workspace">
+        <aside class="sidebar">
+            <div class="sidebar-label">Workspace</div>
+            <nav class="workspace-toggle" aria-label="Workspace"><a asp-page="/Index">Personal</a><a asp-page="/Groups">Private Group</a></nav>
+        </aside>
+        <main class="schedule stack">
+            <h1>Your profile</h1>
+            @if (Model.ProfileNotice is not null) { <p role="status">@Model.ProfileNotice</p> }
+            @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+            <section class="panel stack">
+                <h2>Account details</h2>
+                <form class="profile-row" method="post" asp-page-handler="Username">
+                    <div class="field"><label for="username">Username</label><input id="username" name="username" value="@Model.Current.Username" required maxlength="40" /></div>
+                    <button class="primary" type="submit">Save changes</button>
+                </form>
+                <div class="profile-row">
+                    <div class="field"><label for="current-email">Email</label><input id="current-email" value="@Model.Current.Email" readonly /></div>
+                    @if (Model.Current.EmailVerified) { <span class="status Done">Verified</span> }
+                    else if (Model.MailAvailable) { <a class="secondary" asp-page="/Profile" asp-route-section="verify">Verify email</a> }
+                    <a class="secondary" asp-page="/Profile" asp-route-section="email">Change email</a>
+                </div>
+            </section>
+            <section class="panel stack">
+                <h2>Security</h2>
+                <div><a class="secondary" asp-page="/Profile" asp-route-section="password">Change password</a></div>
+            </section>
+            <section class="panel stack">
+                <h2>Email notifications</h2>
+                <form method="post" asp-page-handler="Reminders" class="stack">
+                    <div class="profile-row">
+                        <label><input type="checkbox" name="groupReminder" value="true" checked="@Model.Current.GroupReminder" /> Group updates</label>
+                        <div class="lead-days">
+                            <select name="groupDays" aria-label="Group reminder lead time">
+                            @for (var day = 1; day <= 30; day++) { <option value="@day" selected="@(day == Model.Current.GroupLeadDays)">@day</option> }
+                            </select><span>days before</span>
+                        </div>
+                    </div>
+                    <div class="profile-row">
+                        <label><input type="checkbox" name="personalReminder" value="true" checked="@Model.Current.PersonalReminder" /> Personal deadline reminders</label>
+                        <div class="lead-days">
+                            <select name="personalDays" aria-label="Personal reminder lead time">
+                            @for (var day = 1; day <= 30; day++) { <option value="@day" selected="@(day == Model.Current.PersonalLeadDays)">@day</option> }
+                            </select><span>days before</span>
+                        </div>
+                    </div>
+                    @if (!Model.MailAvailable) { <p class="muted">Email delivery must be configured before reminders can be sent.</p> }
+                    else if (!Model.Current.EmailVerified) { <p class="muted">Verify your email to receive reminders.</p> }
+                    else { <p class="muted">Reminders start at 9:00 AM on the selected day, in the server’s time zone.</p> }
+                    <div class="actions"><button type="submit" class="primary">Save preferences</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+}

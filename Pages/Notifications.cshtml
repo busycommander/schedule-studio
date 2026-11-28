@@ -1,0 +1,46 @@
+@page
+@model ScheduleStudio.Pages.NotificationsModel
+@{ ViewData["Title"] = "Notifications"; }
+<main class="schedule stack">
+    <div class="page-heading">
+        <h1>Notifications</h1>
+        <form method="post" asp-page-handler="MarkRead"><button class="secondary" type="submit">Mark all as read</button></form>
+    </div>
+    <nav class="actions notification-filters" aria-label="Filter notifications">
+        <a class="@(Model.Unread ? "secondary" : "primary")" asp-page="/Notifications" aria-current="@(Model.Unread ? null : "page")">All</a>
+        <a class="@(Model.Unread ? "primary" : "secondary")" asp-page="/Notifications" asp-route-unread="true" aria-current="@(Model.Unread ? "page" : null)">Unread</a>
+    </nav>
+    <section class="panel stack">
+        @if (Model.Items.Length == 0)
+        {
+            <p class="muted">@(Model.Unread ? "No unread notifications." : "No notifications yet.")</p>
+        }
+        @foreach (var item in Model.Items)
+        {
+            <article class="task-row">
+                <div>
+                    <h3>@item.Message</h3>
+                    <p class="muted"><time datetime="@item.At.ToString("O")">@item.At.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</time></p>
+                </div>
+                <div class="actions">
+                    @if (!item.Read) { <span class="pending">Unread</span> }
+                    @if (Model.VisibleGroups.ContainsKey(item.GroupId))
+                    {
+                        if (item.Review)
+                        {
+                            <a asp-page="/GroupSchedule" asp-route-id="@item.GroupId" asp-route-review="true">Review queue</a>
+                        }
+                        else if (item.TaskId is { } task && Model.WeekFor(item) is { } week)
+                        {
+                            <a asp-page="/GroupSchedule" asp-route-id="@item.GroupId" asp-route-week="@week" asp-fragment="task-@task">View task</a>
+                        }
+                        else
+                        {
+                            <a asp-page="/Groups" asp-route-id="@item.GroupId">View group</a>
+                        }
+                    }
+                </div>
+            </article>
+        }
+    </section>
+</main>

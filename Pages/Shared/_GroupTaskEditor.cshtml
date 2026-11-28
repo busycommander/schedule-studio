@@ -1,0 +1,19 @@
+@model (ScheduleStudio.Pages.GroupScheduleModel Page, GroupTask? Task)
+@{ var task = Model.Task; var suffix = task?.Id.ToString() ?? "new"; }
+<form class="stack group-editor" method="post" asp-page="/GroupSchedule" asp-page-handler="Schedule" asp-route-id="@Model.Page.Group.Id">
+    @if (task is not null) { <input type="hidden" name="taskId" value="@task.Id" /> }
+    <div class="field"><label for="title-@suffix">Task title</label><input id="title-@suffix" name="title" value="@task?.Title" required maxlength="120" /></div>
+    <div class="field"><label for="description-@suffix">Description (optional)</label><textarea id="description-@suffix" name="description" maxlength="1500" rows="3">@task?.Description</textarea></div>
+    <div class="form-pair">
+        <div class="field"><label for="deadline-@suffix">Due date</label><input id="deadline-@suffix" name="deadline" type="date" value="@task?.DueDate.ToString("yyyy-MM-dd")" required /></div>
+        <div class="field"><label for="due-time-@suffix">Due time</label><input id="due-time-@suffix" name="time" type="time" value="@task?.DueTime.ToString("HH:mm")" required /></div>
+    </div>
+    <fieldset class="status-choices"><legend>Assignees</legend>
+        @foreach (var assignee in Model.Page.Names.Where(entry => entry.Key == Model.Page.Group.LeaderId ||
+            Model.Page.Group.Memberships.Any(member => member.AccountId == entry.Key && member.Approved)))
+        {
+            <label><input type="checkbox" name="assignees" value="@assignee.Key" checked="@(task?.Assignees.Contains(assignee.Key) == true ? "checked" : null)" /> @assignee.Value</label>
+        }
+    </fieldset>
+    <div class="actions"><button class="primary" type="submit">Save task</button></div>
+</form>

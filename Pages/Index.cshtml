@@ -1,0 +1,149 @@
+@page
+@model ScheduleStudio.Pages.IndexModel
+@{
+    ViewData["Title"] = "My schedule";
+    var week = Model.Monday.ToString("yyyy-MM-dd");
+    var anchor = Model.Anchor.ToString("yyyy-MM-dd");
+    var period = Model.Period.ToString();
+    var today = DateOnly.FromDateTime(DateTime.Now);
+    var byDate = Model.Tasks.ToLookup(task => task.DueDate);
+}
+<div class="workspace">
+    <aside class="sidebar">
+        <div class="sidebar-label">Workspace</div>
+        <div class="workspace-toggle"><span class="current">Personal</span><a asp-page="/Groups">Private Group</a></div>
+        <nav class="group-nav" aria-label="Personal workspace">
+            <a class="nav-item" asp-page="/Index" aria-current="page">My Schedule</a>
+            <a class="nav-item" asp-page="/PersonalCsvPage">Import CSV</a>
+            <a class="nav-item" asp-page="/PersonalCsvPage" asp-route-export="true" asp-route-week="@week">Export CSV</a>
+        </nav>
+    </aside>
+    <main class="schedule stack">
+        <div class="page-heading">
+            <h1>My schedule</h1>
+            <div class="actions">
+                <a class="primary" asp-page="/Index" asp-route-week="@anchor" asp-route-view="@period" asp-route-add="true">+ Add task</a>
+                <a class="secondary" asp-page="/PersonalCsvPage">Import CSV</a>
+                <a class="secondary" asp-page="/PersonalCsvPage" asp-route-export="true" asp-route-week="@week">Export CSV</a>
+            </div>
+        </div>
+        @if (Model.Adding)
+        {
+            <form method="post" asp-page-handler="Add" asp-route-week="@anchor" asp-route-view="@period" class="panel stack task-form">
+                <h2>Add task</h2>
+                <div class="field"><label asp-for="Input.Title">Task title</label><input asp-for="Input.Title" maxlength="120" required autofocus /><span asp-validation-for="Input.Title" class="validation"></span></div>
+                <div class="field"><label asp-for="Input.Description">Description (optional)</label><textarea asp-for="Input.Description" maxlength="1500" rows="3"></textarea><span asp-validation-for="Input.Description" class="validation"></span></div>
+                <div class="form-pair">
+                    <div class="field"><label asp-for="Input.DueDate">Due date</label><input asp-for="Input.DueDate" type="date" required /><span asp-validation-for="Input.DueDate" class="validation"></span></div>
+                    <div class="field"><label asp-for="Input.DueTime">Due time (optional)</label><input asp-for="Input.DueTime" type="time" /><span asp-validation-for="Input.DueTime" class="validation"></span></div>
+                </div>
+                <div class="actions"><a class="secondary" asp-page="/Index" asp-route-week="@anchor" asp-route-view="@period">Cancel</a><button class="primary" type="submit">Save task</button></div>
+            </form>
+        }
+        <nav class="view-switch" aria-label="Calendar view">
+            @foreach (var option in Enum.GetValues<ScheduleStudio.Pages.CalendarPeriod>())
+            {
+                <a class="@(option == Model.Period ? "primary" : "secondary")" asp-page="/Index" asp-route-week="@anchor" asp-route-view="@option" aria-current="@(option == Model.Period ? "page" : null)">@option</a>
+            }
+        </nav>
+        <section aria-label="@($"{period} calendar")" class="stack calendar">
+            <div class="week-navigation">
+                @if (Model.Previous is { } previous)
+                {
+                    <a class="secondary" aria-label="@($"Previous {period.ToLowerInvariant()}")" asp-page="/Index" asp-route-week="@previous.ToString("yyyy-MM-dd")" asp-route-view="@period">‹</a>
+                }
+                <strong>@Model.PeriodLabel</strong>
+                @if (Model.Next is { } next)
+                {
+                    <a class="secondary" aria-label="@($"Next {period.ToLowerInvariant()}")" asp-page="/Index" asp-route-week="@next.ToString("yyyy-MM-dd")" asp-route-view="@period">›</a>
+                }
+                <a class="secondary today" asp-page="/Index" asp-route-view="@period">Today</a>
+            </div>
+            @if (Model.Period == ScheduleStudio.Pages.CalendarPeriod.Day)
+            {
+                var byHour = Model.Tasks.Where(task => task.DueTime.HasValue).ToLookup(task => task.DueTime!.Value.Hour);
+                <div class="hour-grid" aria-label="24-hour timeline">
+                    @for (var hour = 0; hour < 24; hour++)
+                    {
+                        <div class="hour-row">
+                            <span class="muted">@(new TimeOnly(hour, 0).ToString("h tt"))</span>
+                            <div>
+                                @foreach (var task in byHour[hour])
+                                {
+                                    <a class="calendar-task @task.Status" href="#task-@task.Id"><strong>@task.Title</strong><span>@task.DueTime?.ToString("h:mm tt")</span></a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else if (Model.Period == ScheduleStudio.Pages.CalendarPeriod.Year)
+            {
+                var byMonth = Model.Tasks.ToLookup(task => task.DueDate.Month);
+                <div class="year-grid">
+                    @for (var month = 1; month <= 12; month++)
+                    {
+                        var monthStart = new DateOnly(Model.Anchor.Year, month, 1);
+                        var count = byMonth[month].Count();
+                        <a class="month-summary" asp-page="/Index" asp-route-view="Month" asp-route-week="@monthStart.ToString("yyyy-MM-dd")">
+                            <strong>@monthStart.ToString("MMMM")</strong>
+                            <span class="muted">@count @(count == 1 ? "task" : "tasks")</span>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+            var monthView = Model.Period == ScheduleStudio.Pages.CalendarPeriod.Month;
+            <div class="week-grid @(monthView ? "month-grid" : null)">
+                @if (monthView)
+                {
+                    @foreach (var weekday in Model.Days)
+                    {
+                        <span class="weekday-heading">@weekday.ToString("dddd")</span>
+                    }
+                }
+                @foreach (var day in monthView ? Model.MonthDays : Model.Days)
+                {
+                    <div class="day @(monthView && day.Month != Model.Anchor.Month ? "outside-month" : null)">
+                        <a class="day-heading @(day == today ? "is-today" : "")" asp-page="/Index" asp-route-view="Day" asp-route-week="@day.ToString("yyyy-MM-dd")" aria-label="@day.ToString("dddd, MMMM d, yyyy")">
+                            @if (!monthView) { <span>@day.ToString("ddd")</span> }
+                            <strong>@(monthView ? day.Day.ToString() : day.ToString("MMM d"))</strong>
+                        </a>
+                        @foreach (var task in byDate[day].Where(task => monthView || task.DueTime.HasValue))
+                        {
+                            <a class="calendar-task @task.Status" href="#task-@task.Id"><strong>@task.Title</strong>@if(task.DueTime is { } time) { <span>@time.ToString("h:mm tt")</span> }</a>
+                        }
+                    </div>
+                }
+            </div>
+            }
+        </section>
+        <section class="panel stack" aria-labelledby="week-tasks">
+            <h2 id="week-tasks">@Model.DueHeading</h2>
+            @if (Model.Tasks.Length == 0)
+            {
+                <p class="muted">No tasks @Model.DueHeading.ToLowerInvariant().</p>
+            }
+            @foreach (var task in Model.Tasks)
+            {
+                <article id="task-@task.Id" class="task-row">
+                    <div>
+                        <h3>@task.Title</h3>
+                        <p class="muted">@task.DueDate.ToString("ddd, MMM d") @task.DueTime?.ToString("h:mm tt")</p>
+                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                        {
+                            <p class="task-description">@task.Description</p>
+                        }
+                    </div>
+                    <form method="post" asp-page-handler="Status" asp-route-week="@anchor" asp-route-view="@period" class="statuses" aria-label="Status for @task.Title">
+                        <input type="hidden" name="taskId" value="@task.Id" />
+                        <button class="ToDo" type="submit" name="status" value="ToDo" aria-pressed="@(task.Status == TaskStage.ToDo ? "true" : "false")">To do</button>
+                        <button class="InProgress" type="submit" name="status" value="InProgress" aria-pressed="@(task.Status == TaskStage.InProgress ? "true" : "false")">In progress</button>
+                        <button class="Done" type="submit" name="status" value="Done" aria-pressed="@(task.Status == TaskStage.Done ? "true" : "false")">Done</button>
+                    </form>
+                </article>
+            }
+        </section>
+    </main>
+</div>

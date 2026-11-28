@@ -1,0 +1,106 @@
+@page "{id:guid}"
+@model ScheduleStudio.Pages.GroupScheduleModel
+@{
+    ViewData["Title"] = Model.Review ? "Review Queue" : "Group Calendar";
+    var id = Model.Group.Id;
+    var week = Model.Monday.ToString("yyyy-MM-dd");
+}
+<div class="workspace">
+    <aside class="sidebar">
+        <div class="sidebar-label">Workspace</div>
+        <div class="workspace-toggle"><a asp-page="/Index">Personal</a><a class="current" asp-page="/Groups">Private Group</a></div>
+        <nav class="group-nav" aria-label="Group workspace">
+            <a class="nav-item" asp-page="/Groups" asp-route-id="@id">@Model.Group.Name</a>
+            <a class="nav-item" asp-page="/GroupSchedule" asp-route-id="@id" aria-current="@(!Model.Review ? "page" : null)">Group Calendar</a>
+            <a class="nav-item" asp-page="/GroupTasks" asp-route-id="@id">Progress Sheet</a>
+            <a class="nav-item" asp-page="/GroupActivity" asp-route-id="@id">Activity</a>
+            @if (Model.IsLeader)
+            {
+                <a class="nav-item" asp-page="/GroupSchedule" asp-route-id="@id" asp-route-review="true" aria-current="@(Model.Review ? "page" : null)">Review Queue</a>
+            }
+        </nav>
+    </aside>
+    <main class="schedule stack">
+        <div><h1>@ViewData["Title"]</h1><p class="muted">@Model.Group.Name</p></div>
+        @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+        @if (!Model.Review)
+        {
+            <section class="stack calendar" aria-label="Group calendar week">
+                <div class="week-navigation">
+                    <a class="secondary" asp-page="/GroupSchedule" asp-route-week="@Model.Monday.AddDays(-7).ToString("yyyy-MM-dd")" asp-route-mine="@Model.Mine" aria-label="Previous week">‹</a>
+                    <strong>@Model.Monday.ToString("MMM d") – @Model.Monday.AddDays(6).ToString("MMM d, yyyy")</strong>
+                    <a class="secondary" asp-page="/GroupSchedule" asp-route-week="@Model.Monday.AddDays(7).ToString("yyyy-MM-dd")" asp-route-mine="@Model.Mine" aria-label="Next week">›</a>
+                    <a class="secondary today" asp-page="/GroupSchedule" asp-route-week="@week" asp-route-mine="@(!Model.Mine)">@(Model.Mine ? "Show full schedule" : "My tasks")</a>
+                </div>
+                <div class="week-grid">
+                @foreach (var day in Model.Days)
+                {
+                    <div class="day">
+                        <div class="day-heading"><span>@day.ToString("ddd")</span><strong>@day.ToString("MMM d")</strong></div>
+                        @foreach (var task in Model.Tasks.Where(task => task.DueDate == day))
+                        {
+                            <a class="calendar-task @task.Stage" href="#task-@task.Id"><strong>@task.Title</strong><span>@task.DueTime.ToString("h:mm tt")</span></a>
+                        }
+                    </div>
+                }
+                </div>
+            </section>
+            @if (Model.IsLeader)
+            {
+                <details class="panel task-form" open="@(Model.Error is not null ? "open" : null)">
+                    <summary>Add task</summary>
+                    <partial name="_GroupTaskEditor" model="(Model, (GroupTask?)null)" />
+                </details>
+            }
+        }
+        <section class="panel stack">
+            <h2>@(Model.Review ? "Submitted tasks" : "Due this week")</h2>
+            @if (Model.Tasks.Length == 0)
+            {
+                <p class="muted">@(Model.Review ? "No submissions to review." : "No tasks due this week.")</p>
+            }
+            @foreach (var task in Model.Tasks)
+            {
+                <article id="task-@task.Id" class="group-task stack">
+                    <div class="page-heading"><h3>@task.Title</h3><span class="status @task.Stage">@ScheduleStudio.Pages.GroupScheduleModel.StageLabel(task.Stage)</span></div>
+                    @if (task.NeedsReassignment) { <p><span class="pending">Needs reassignment</span></p> }
+                    @if (task.Description is not null) { <p class="task-description">@task.Description</p> }
+                    <p class="muted">@task.DueDate.ToString("ddd, MMM d") · @task.DueTime.ToString("h:mm tt") · @(task.Assignees.Count == 0 ? "Unassigned" : string.Join(", ", task.Assignees.Select(assignee => Model.Names.GetValueOrDefault(assignee, "Member"))))</p>
+                    @if (task.ReviewNote is not null) { <p>Revision note: @task.ReviewNote</p> }
+                    @if (task.Document is not null) { <p><a href="@task.Document" target="_blank" rel="noopener noreferrer">Open shared document</a></p> }
+                    @if (Model.Review)
+                    {
+                        <form class="stack" method="post" asp-page-handler="Review" asp-route-id="@id">
+                            <input type="hidden" name="taskId" value="@task.Id" />
+                            <div class="field"><label for="note-@task.Id">Revision note (optional)</label><textarea id="note-@task.Id" name="note" maxlength="1000" rows="2"></textarea></div>
+                            <div class="form-pair">
+                                <div class="field"><label for="date-@task.Id">New deadline date</label><input id="date-@task.Id" name="deadline" type="date" /></div>
+                                <div class="field"><label for="time-@task.Id">New deadline time</label><input id="time-@task.Id" name="time" type="time" /></div>
+                            </div>
+                            <div class="actions"><button class="secondary" name="action" value="changes">Request changes</button><button class="primary" name="action" value="approve">Approve</button></div>
+                        </form>
+                    }
+                    else
+                    {
+                        @if (Model.IsLeader)
+                        {
+                            <details><summary>Edit task</summary><partial name="_GroupTaskEditor" model="(Model, (GroupTask?)task)" /></details>
+                        }
+                        @if (task.Assignees.Contains(Model.AccountId) && task.Stage is not (GroupTaskStage.PendingApproval or GroupTaskStage.Done))
+                        {
+                            <form class="stack" method="post" asp-page-handler="Submit" asp-route-id="@id" asp-route-week="@week">
+                                <input type="hidden" name="taskId" value="@task.Id" />
+                                <div class="field"><label for="doc-@task.Id">Shared document (optional)</label><input type="url" id="doc-@task.Id" name="document" value="@task.Document" maxlength="2048" /></div>
+                                <fieldset class="status-choices"><legend>Update task</legend>
+                                    <label><input type="radio" name="action" value="progress" checked /> In progress</label>
+                                    <label><input type="radio" name="action" value="submit" /> Submit for review</label>
+                                </fieldset>
+                                <div class="actions"><button type="submit" class="primary">Save</button></div>
+                            </form>
+                        }
+                    }
+                </article>
+            }
+        </section>
+    </main>
+</div>

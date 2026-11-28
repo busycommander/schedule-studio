@@ -1,0 +1,137 @@
+@page
+@model ScheduleStudio.Pages.MaintainerModel
+@{ ViewData["Title"] = Model.Selected is not null ? "Event Details" : Model.Audit ? "Admin Audit Log" : "Platform Overview"; }
+<div class="workspace">
+    <partial name="_MaintainerSidebar" model='@(Model.Selected is not null ? "details" : Model.Audit ? "audit" : "overview")' />
+    <main class="schedule stack">
+        <h1>@ViewData["Title"]</h1>
+        @if (Model.Selected is { } selected)
+        {
+            <a asp-page="/Maintainer" asp-route-audit="true">‹ Back to Audit Log</a>
+            <dl class="panel event-details">
+                <dt>Action</dt><dd>@selected.Action</dd>
+                <dt>Outcome</dt><dd><span class="status @(selected.Succeeded ? "Done" : "ToDo")">@(selected.Succeeded ? "Succeeded" : "Failed")</span></dd>
+                <dt>Actor</dt><dd>@Model.AccountName(selected.Actor)</dd>
+                @if (selected.Subject.HasValue) { <dt>Affected account</dt><dd>@Model.AccountName(selected.Subject)</dd> }
+                <dt>Timestamp</dt><dd>@selected.At.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+                <dt>Group</dt><dd>@Model.GroupName(selected.Group)</dd>
+                @if (selected.Reason is not null) { <dt>Failure reason</dt><dd>@selected.Reason</dd> }
+            </dl>
+        }
+        else if (Model.Audit)
+        {
+            <form class="panel stack" method="get">
+                <input type="hidden" name="audit" value="true" />
+                <div class="audit-filters">
+                    <div class="field">
+                        <label for="account">Account</label>
+                        <select id="account" name="account">
+                            <option value="">All accounts</option>
+                            @foreach (var account in Model.Data.Accounts.OrderBy(entry => entry.Value))
+                            {
+                                <option value="@account.Key" selected="@(account.Key == Model.Account ? "selected" : null)">@account.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="group">Group</label>
+                        <select id="group" name="group">
+                            <option value="">All groups</option>
+                            @foreach (var group in Model.Data.Groups.OrderBy(group => group.Name))
+                            {
+                                <option value="@group.Id" selected="@(group.Id == Model.Group ? "selected" : null)">@group.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="event-type">Event</label>
+                        <select id="event-type" name="eventType">
+                            <option value="">All events</option>
+                            @foreach (var action in Model.Data.Events.Select(item => item.Action).Distinct().Order())
+                            {
+                                <option selected="@(action == Model.EventType ? "selected" : null)">@action</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field"><label for="date">Date</label><input type="date" id="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" /></div>
+                    <div class="field">
+                        <label for="outcome">Outcome</label>
+                        <select id="outcome" name="outcome">
+                            <option value="">All outcomes</option>
+                            <option value="succeeded" selected="@(Model.Outcome == "succeeded" ? "selected" : null)">Succeeded</option>
+                            <option value="failed" selected="@(Model.Outcome == "failed" ? "selected" : null)">Failed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions"><a class="secondary" asp-page="/Maintainer" asp-route-audit="true">Clear filters</a><button class="primary" type="submit">Apply filters</button></div>
+            </form>
+            <section class="panel table-scroll">
+                @if (Model.Results.Length == 0) { <p class="muted">No audit events match these filters.</p> }
+                else
+                {
+                    <table class="activity-table progress-table">
+                        <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Group</th><th scope="col">Event</th><th scope="col">Outcome</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.Results)
+                        {
+                            <tr>
+                                <td>@item.At.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</td>
+                                <td>@Model.AccountName(item.Actor)</td>
+                                <td>@Model.GroupName(item.Group)</td>
+                                <td><a asp-page="/Maintainer" asp-route-eventId="@item.Id">@item.Action</a></td>
+                                <td><span class="status @(item.Succeeded ? "Done" : "ToDo")">@(item.Succeeded ? "Succeeded" : "Failed")</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        }
+        else
+        {
+            <section class="panel stack">
+                <h2>Users</h2>
+                <dl class="metric-grid">
+                    <div><dt>Online now</dt><dd>@Model.Usage.Online</dd></div>
+                    <div><dt>Active today</dt><dd>@Model.Usage.Today</dd></div>
+                    <div><dt>Registered accounts</dt><dd>@Model.Data.AccountCount</dd></div>
+                    <div><dt>New today</dt><dd>@Model.Data.NewAccountsToday</dd></div>
+                </dl>
+                <p class="muted">Online means active in the last 5 minutes. Activity counts begin at server startup.</p>
+            </section>
+            <section class="panel stack">
+                <h2>Groups</h2>
+                <dl class="metric-grid">
+                    <div><dt>Total private groups</dt><dd>@Model.Data.Groups.Length</dd></div>
+                    <div><dt>Created in the last 7 days</dt><dd>@Model.NewGroups</dd></div>
+                </dl>
+                @if (Model.Data.Groups.Length > 0)
+                {
+                    <h3>Recent groups</h3>
+                    <div class="table-scroll"><table class="activity-table">
+                        <thead><tr><th scope="col">Group</th><th scope="col">Created</th><th scope="col">Members</th></tr></thead>
+                        <tbody>
+                        @foreach (var group in Model.Data.Groups.OrderByDescending(group => group.Created).Take(5))
+                        {
+                            <tr><td>@group.Name</td><td>@(group.Created?.ToLocalTime().ToString("MMM d, yyyy") ?? "—")</td><td>@group.MemberCount</td></tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+            </section>
+            <section class="panel stack">
+                <h2>Service Health</h2>
+                <p><span class="status Done">Web app responding</span></p>
+                <h3>Recent failed actions</h3>
+                @{
+                    var failures = Model.Data.Events.Where(item => !item.Succeeded).Take(5).ToArray();
+                }
+                @if (failures.Length == 0) { <p class="muted">No recorded failures.</p> }
+                @foreach (var failure in failures)
+                {
+                    <div class="task-row"><a asp-page="/Maintainer" asp-route-eventId="@failure.Id">@failure.Action</a><time datetime="@failure.At.ToString("O")">@failure.At.ToLocalTime().ToString("MMM d, h:mm tt")</time></div>
+                }
+            </section>
+        }
+    </main>
+</div>

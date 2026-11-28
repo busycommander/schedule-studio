@@ -1,0 +1,88 @@
+@page "{id:guid?}"
+@model ScheduleStudio.Pages.GroupTasksModel
+@{
+    ViewData["Title"] = Model.Group is null ? "My Group Tasks" : "Progress Sheet";
+    var group = Model.Group;
+}
+<div class="workspace">
+    <aside class="sidebar">
+        <div class="sidebar-label">Workspace</div>
+        <div class="workspace-toggle"><a asp-page="/Index">Personal</a><a class="current" asp-page="/Groups">Private Group</a></div>
+        <nav class="group-nav" aria-label="Private groups">
+            <a class="nav-item" asp-page="/GroupTasks" asp-route-id="" aria-current="@(group is null ? "page" : null)">My Group Tasks</a>
+            <div class="page-heading"><a asp-page="/Groups">My Groups</a><a class="secondary" asp-page="/Groups" asp-route-mode="add" aria-label="Add a group">+</a></div>
+            @foreach (var listedGroup in Model.Groups)
+            {
+                <a class="nav-item" asp-page="/Groups" asp-route-id="@listedGroup.Id">@listedGroup.Name</a>
+                @if (group?.Id == listedGroup.Id)
+                {
+                    <a class="nav-item" asp-page="/GroupTasks" asp-route-id="@group.Id" aria-current="page">Progress Sheet</a>
+                }
+            }
+        </nav>
+    </aside>
+    <main class="schedule stack">
+        @if (group is not null)
+        {
+            <div><h1>@group.Name</h1><p class="muted">Progress Sheet</p></div>
+            <nav class="actions notification-filters" aria-label="Group views">
+                <a class="secondary" asp-page="/GroupSchedule" asp-route-id="@group.Id">Calendar</a>
+                <a class="primary" asp-page="/GroupTasks" asp-route-id="@group.Id" aria-current="page">Progress Sheet</a>
+                <a class="secondary" asp-page="/GroupActivity" asp-route-id="@group.Id">Activity</a>
+            </nav>
+            <div><a class="secondary" asp-page="/GroupTasks" asp-route-id="@group.Id" asp-route-mine="@(!Model.Mine && !Model.Unassigned)">@(Model.Mine || Model.Unassigned ? "Show full schedule" : "My tasks")</a></div>
+            @if (Model.Unassigned) { <h2>Needs reassignment</h2> }
+        }
+        else
+        {
+            <h1>My Group Tasks</h1>
+            <form method="get" class="actions notification-filters">
+                <div class="field">
+                    <label for="filter">Group</label>
+                    <select id="filter" name="filter">
+                        <option value="">All groups</option>
+                        @foreach (var option in Model.Groups)
+                        {
+                            <option value="@option.Id" selected="@(Model.Filter == option.Id ? "selected" : null)">@option.Name</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="secondary">Apply filter</button>
+            </form>
+        }
+        <section class="panel table-scroll" aria-label="@(ViewData["Title"])">
+            @if (Model.Rows.Length == 0)
+            {
+                <p class="muted">@(Model.Unassigned ? "No tasks need reassignment." : group is not null && !Model.Mine ? "No tasks scheduled yet." : "No tasks assigned to you.")</p>
+            }
+            else
+            {
+                <table class="activity-table progress-table">
+                    <thead><tr>
+                        @if (group is not null) { <th scope="col">#</th> }
+                        <th scope="col">Task</th>
+                        <th scope="col">@(group is null ? "Group" : "Assigned to")</th>
+                        <th scope="col">Deadline</th>
+                        <th scope="col">Status</th>
+                    </tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Length; i++)
+                    {
+                        var (task, groupName) = Model.Rows[i];
+                        <tr>
+                            @if (group is not null) { <td>@(i + 1)</td> }
+                            <td><a asp-page="/GroupSchedule" asp-route-id="@task.GroupId" asp-route-week="@task.DueDate.ToString("yyyy-MM-dd")" asp-fragment="task-@task.Id">@task.Title</a></td>
+                            <td>
+                                @if (task.NeedsReassignment) { <span class="pending">Needs reassignment</span> }
+                                else { @(group is null ? groupName : string.Join(", ", task.Assignees.Select(id => Model.Names.GetValueOrDefault(id, "Member")))) }
+                            </td>
+                            <td>@task.DueDate.ToString("MMM d, yyyy") · @task.DueTime.ToString("h:mm tt")</td>
+                            <td><span class="status @task.Stage">@ScheduleStudio.Pages.GroupScheduleModel.StageLabel(task.Stage)</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </main>
+</div>

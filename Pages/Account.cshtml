@@ -1,0 +1,66 @@
+@page
+@model ScheduleStudio.Pages.AccountModel
+@{
+    ViewData["Title"] = Model.Register ? "Create account" : "Sign in";
+}
+<main class="auth">
+    <h1>@ViewData["Title"]</h1>
+    @if (Model.AccountNotice is not null) { <p role="status">@Model.AccountNotice</p> }
+    <form method="post" asp-page-handler="@(Model.Register ? "Register" : "SignIn")" class="panel stack">
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        @if (Model.Register)
+        {
+            <div class="field"><label asp-for="Username"></label><input asp-for="Username" autocomplete="username" required maxlength="40" /><span asp-validation-for="Username" class="validation"></span></div>
+            <div class="field"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="email" required maxlength="254" /><span asp-validation-for="Email" class="validation"></span></div>
+            @if (Model.VerificationAvailable)
+            {
+                <div class="field">
+                    <label asp-for="VerificationCode">Email verification code</label>
+                    <div class="code-line">
+                        <input asp-for="VerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+                        <button type="submit" asp-page-handler="SendRegistration" class="secondary" formnovalidate>Send code</button>
+                    </div>
+                    <span asp-validation-for="VerificationCode" class="validation"></span>
+                    @if (Model.VerificationMessage is not null) { <p class="muted" role="status">@Model.VerificationMessage</p> }
+                </div>
+            }
+            else if (Model.VerificationRequired)
+            {
+                <p class="validation">Registration is unavailable until email delivery is configured.</p>
+            }
+        }
+        else
+        {
+            <div class="field"><label asp-for="Login">Email or username</label><input asp-for="Login" autocomplete="username" required maxlength="254" /></div>
+        }
+        <div class="field">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" type="password" autocomplete="@(Model.Register ? "new-password" : "current-password")" required maxlength="128" />
+            <span asp-validation-for="Password" class="validation"></span>
+        </div>
+        @if (Model.Register)
+        {
+            <div class="field"><label asp-for="ConfirmPassword">Confirm password</label><input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required maxlength="128" /><span asp-validation-for="ConfirmPassword" class="validation"></span></div>
+        }
+        else
+        {
+            <div class="actions"><a asp-page="/Recover">Forgot password?</a></div>
+        }
+        <button class="primary" type="submit" disabled="@(Model.Register && Model.VerificationRequired && !Model.VerificationAvailable)">@ViewData["Title"]</button>
+    </form>
+    @if (Model.Register)
+    {
+        <p>Already have an account? <a asp-page="/Account" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
+    }
+    else
+    {
+        @if (Model.DemoAvailable)
+        {
+            <form method="post" asp-page-handler="Demo" class="demo-entry">
+                <button class="secondary" type="submit">Try the demo</button>
+            </form>
+        }
+        <p>New to Schedule Studio? <a asp-page="/Account" asp-route-register="true" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+    }
+</main>

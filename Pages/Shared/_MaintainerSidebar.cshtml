@@ -1,0 +1,9 @@
+@model string
+<aside class="sidebar">
+    <div class="sidebar-label">Maintainer</div>
+    <nav class="group-nav" aria-label="Maintainer">
+        <a class="nav-item" asp-page="/Maintainer" aria-current="@(Model == "overview" ? "page" : null)">Platform Overview</a>
+        <a class="nav-item" asp-page="/Maintainer" asp-route-audit="true" aria-current="@(Model == "audit" ? "page" : Model == "details" ? "location" : null)">Admin Audit Log</a>
+        <a class="nav-item" asp-page="/MaintainerUsers" aria-current="@(Model == "users" ? "page" : null)">Users</a>
+    </nav>
+</aside>

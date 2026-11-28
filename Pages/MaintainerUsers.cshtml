@@ -1,0 +1,27 @@
+@page "/Maintainer/Users"
+@model ScheduleStudio.Pages.MaintainerUsersModel
+@{ ViewData["Title"] = "Users"; }
+<div class="workspace">
+    <partial name="_MaintainerSidebar" model='@("users")' />
+    <main class="schedule stack">
+        <h1>Users</h1>
+        <section class="panel table-scroll" aria-label="Registered users">
+            @if (Model.Users.Length == 0)
+            {
+                <p class="muted">No registered users.</p>
+            }
+            else
+            {
+                <table class="activity-table">
+                    <thead><tr><th scope="col">Username</th><th scope="col">Email address</th></tr></thead>
+                    <tbody>
+                    @foreach (var account in Model.Users)
+                    {
+                        <tr><td>@account.Username</td><td>@account.Email</td></tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </main>
+</div>

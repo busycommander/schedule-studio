@@ -1,0 +1,141 @@
+@page
+@model ScheduleStudio.Pages.GroupsModel
+@{ ViewData["Title"] = "Private groups"; }
+<div class="workspace">
+    <aside class="sidebar">
+        <div class="sidebar-label">Workspace</div>
+        <div class="workspace-toggle"><a asp-page="/Index">Personal</a><span class="current">Private Group</span></div>
+        <a class="nav-item" asp-page="/GroupTasks">My Group Tasks</a>
+        <div class="page-heading">
+            <a class="nav-item" asp-page="/Groups" aria-current="@(Model.Selected is null ? (Model.Action is null ? "page" : "location") : null)">My Groups</a>
+            <a class="secondary" asp-page="/Groups" asp-route-mode="add" aria-label="Add a group">+</a>
+        </div>
+        <nav class="group-nav" aria-label="My groups">
+        @foreach (var group in Model.Groups.Where(group => group.LeaderId == Model.AccountId ||
+            group.Memberships.Any(member => member.AccountId == Model.AccountId && member.Approved)))
+        {
+            <a class="nav-item" asp-page="/Groups" asp-route-id="@group.Id" aria-current="@(Model.Selected?.Id == group.Id ? "page" : null)">@group.Name</a>
+        }
+        </nav>
+    </aside>
+    <main class="schedule stack">
+        @if (Model.GroupNotice is not null) { <p role="status">@Model.GroupNotice</p> }
+        @if (Model.Action is "add" or "create" or "join")
+        {
+            <section class="panel stack task-form">
+                @if (Model.Action == "add")
+                {
+                    <h1>Add a group</h1>
+                    <div class="actions">
+                        <a class="primary" asp-page="/Groups" asp-route-mode="create">Create a group</a>
+                        <a class="secondary" asp-page="/Groups" asp-route-mode="join">Join a group</a>
+                    </div>
+                }
+                else if (Model.Action == "create")
+                {
+                    <h1>Create a group</h1>
+                    <form class="stack" method="post" asp-page-handler="Create">
+                        <div class="field"><label for="name">Group name</label><input id="name" name="name" required maxlength="80" /></div>
+                        <div class="field"><label for="description">Description (optional)</label><textarea id="description" name="description" maxlength="1000" rows="3"></textarea></div>
+                        <div class="actions"><a class="secondary" asp-page="/Groups">Cancel</a><button class="primary" type="submit">Create group</button></div>
+                    </form>
+                }
+                else
+                {
+                    <h1>Join a group</h1>
+                    <form class="stack" method="post" asp-page-handler="Join">
+                        <div class="field"><label for="invite">Group code or invite link</label><input id="invite" name="invite" value="@Model.Invite" required maxlength="512" /></div>
+                        <p class="muted">A group leader must approve your request.</p>
+                        <div class="actions"><a class="secondary" asp-page="/Groups">Cancel</a><button class="primary" type="submit">Request to join</button></div>
+                    </form>
+                }
+                @if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+            </section>
+        }
+        else if (Model.Selected is { } selection)
+        {
+            <h1>@selection.Name</h1>
+            <div class="page-heading">
+                <a class="primary" asp-page="/GroupSchedule" asp-route-id="@selection.Id">Group Calendar</a>
+                <a class="secondary" asp-page="/GroupTasks" asp-route-id="@selection.Id">Progress Sheet</a>
+                <a class="secondary" asp-page="/GroupActivity" asp-route-id="@selection.Id">Activity</a>
+                @if (selection.LeaderId == Model.AccountId)
+                {
+                    <a class="secondary" asp-page="/GroupSchedule" asp-route-id="@selection.Id" asp-route-review="true">Review Queue</a>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(selection.Description)) { <p class="group-description">@selection.Description</p> }
+            @if (selection.LeaderId == Model.AccountId)
+            {
+                @if (Model.UnassignedTasks > 0)
+                {
+                    <p><a asp-page="/GroupTasks" asp-route-id="@selection.Id" asp-route-unassigned="true">@Model.UnassignedTasks @(Model.UnassignedTasks == 1 ? "task needs" : "tasks need") reassignment</a></p>
+                }
+                <section class="panel stack">
+                    <h2>Invite to group</h2>
+                    <div class="field"><label for="group-code">Group code</label><input id="group-code" readonly value="@selection.InviteCode" /></div>
+                    <div class="field"><label for="group-link">Invite link</label><input id="group-link" readonly value="@Url.Page("/Groups", null, new { invite = selection.InviteCode }, Request.Scheme)" /></div>
+                </section>
+                @foreach (var approved in new[] { false, true })
+                {
+                    var members = selection.Memberships.Where(member => member.Approved == approved).ToArray();
+                    <section class="panel stack">
+                        <h2>@(approved ? "Members" : "Join requests") (@members.Length)</h2>
+                        @if (members.Length == 0) { <p class="muted">@(approved ? "No members yet." : "No pending requests.")</p> }
+                        @foreach (var member in members)
+                        {
+                            <div class="task-row">
+                                <strong>@Model.Names.GetValueOrDefault(member.AccountId, "Member")</strong>
+                                <form class="actions" method="post" asp-page-handler="Review">
+                                    <input type="hidden" name="groupId" value="@selection.Id" />
+                                    <input type="hidden" name="accountId" value="@member.AccountId" />
+                                    @if (approved)
+                                    {
+                                        <button class="secondary danger" name="decision" value="remove" type="submit">Remove</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="primary" name="decision" value="approve" type="submit">Approve</button>
+                                        <button class="secondary" name="decision" value="decline" type="submit">Decline</button>
+                                    }
+                                </form>
+                            </div>
+                        }
+                    </section>
+                }
+            }
+            else
+            {
+                <details class="panel task-form">
+                    <summary class="danger">Leave group</summary>
+                    <form class="stack group-editor" method="post" asp-page-handler="Leave">
+                        <input type="hidden" name="groupId" value="@selection.Id" />
+                        <p>You’ll lose access to this group and be removed from its active task assignments.</p>
+                        <div class="actions"><button class="secondary danger" type="submit">Confirm leave group</button></div>
+                    </form>
+                </details>
+            }
+        }
+        else
+        {
+            <div class="page-heading"><h1>My Groups</h1><a class="primary" asp-page="/Groups" asp-route-mode="add">+ Add a group</a></div>
+            <section class="panel stack">
+                @if (Model.Groups.Length == 0)
+                {
+                    <h2>No groups yet</h2><p class="muted">Create a private group or join with an invite.</p>
+                }
+                @foreach (var group in Model.Groups)
+                {
+                    if (group.LeaderId == Model.AccountId || group.Memberships.Any(member => member.AccountId == Model.AccountId && member.Approved))
+                    {
+                        <a asp-page="/Groups" asp-route-id="@group.Id">@group.Name</a>
+                    }
+                    else
+                    {
+                        <div class="page-heading"><span>@group.Name</span><span class="pending">Pending approval</span></div>
+                    }
+                }
+            </section>
+        }
+    </main>
+</div>
