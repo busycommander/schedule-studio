@@ -15,6 +15,26 @@ The personal workspace can preview and import UTF-8 CSV files. Use the header
 Use `YYYY-MM-DD` for dates, `HH:mm` for optional 24-hour times, and `To do`,
 `In progress`, or `Done` for status. Export the selected week or the entire personal schedule.
 
+## Screenshots
+
+These high-fidelity wireframes show the design using sample content.
+
+| Personal schedule | Group review | Maintainer overview |
+| --- | --- | --- |
+| ![Personal weekly calendar](docs/screenshots/08%20Personal%20schedule.png) | ![Group leader review queue](docs/screenshots/22%20Leader%20-%20Review%20queue.png) | ![Maintainer platform overview](docs/screenshots/28%20Platform%20overview.png) |
+
+[Browse all 30 wireframes](docs/screenshots/README.md).
+
+## Download a release
+
+See [GitHub Releases](https://github.com/busycommander/schedule-studio/releases) for the Windows x64 package. Install the ASP.NET Core 10 Runtime, extract the ZIP, and run this command from the extracted folder:
+
+```powershell
+dotnet ScheduleStudio.dll --urls http://localhost:5274
+```
+
+Then open [Schedule Studio](http://localhost:5274).
+
 ## Run locally
 
 Install the .NET 10 SDK and run this command from the project folder.
