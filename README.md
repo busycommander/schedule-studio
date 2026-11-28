@@ -17,8 +17,17 @@ Use `YYYY-MM-DD` for dates, `HH:mm` for optional 24-hour times, and `To do`,
 
 ## Demo videos
 
-- [Personal workspace demo (MP4)](https://github.com/busycommander/schedule-studio/releases/download/v0.1.0/schedule-studio-personal-demo.mp4) shows task creation, status changes, calendar views, and CSV import and export.
-- [Private group demo (MP4)](https://github.com/busycommander/schedule-studio/releases/download/v0.1.0/schedule-studio-group-demo.mp4) shows the member and leader side by side as they join a group, assign work, request changes, and approve a task.
+### Personal workspace
+
+Create and update a task, switch calendar views, and import and export CSV files.
+
+https://github.com/user-attachments/assets/019d5167-e600-4024-9a0d-10149a319184
+
+### Private group
+
+Follow the member and leader side by side from joining the group to reviewing and approving a task.
+
+https://github.com/user-attachments/assets/02b1d3e2-001f-49aa-9367-fdb7dd977bc7
 
 ## Download a release
 
